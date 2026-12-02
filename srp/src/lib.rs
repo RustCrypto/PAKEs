@@ -45,7 +45,7 @@
 //! | `x = H(s ‖ H(I ‖ ":" ‖ P))` | ← `s`, `B` — | `B = (k*v + g^b) mod N` |
 //! | `u = H(PAD(A) ‖ PAD(B))` | | `u = H(PAD(A) ‖ PAD(B))` |
 //! | `S = (B - k*g^x)^(a + u*x) mod N` | | `S = (A*v^u)^b mod N` |
-//! | `K = H(MIN(S))` | | `K = H(MIN(S))` |
+//! | `K = H(S)` | | `K = H(S)` |
 //! | Compute `M1` | — `M1` → | Verify `M1` before sending `M2` |
 //! | Verify `M2` | ← `M2` — | `M2 = H(A ‖ M1 ‖ K)` |
 //!
@@ -60,9 +60,12 @@
 //! [`Client::new_with_options`] and [`Server::new_with_options`] configure password
 //! derivation and integer encodings via [`EncodingOptions`].
 //!
-//! [`ClientVerifier::key`] and [`ServerVerifier::key`] return `MIN(S)`, without
-//! authenticating the peer. Successful [`ClientVerifier::verify_server`] or
-//! [`ServerVerifier::verify_client`] returns the session key `K`.
+//! By default, `S` is minimally encoded in `K` and in the value returned by
+//! [`ClientVerifier::key`] and [`ServerVerifier::key`]. Setting
+//! [`EncodingOptions::premaster_secret`] to [`IntegerEncoding::Padded`] uses `PAD(S)`.
+//! The `key` methods do not authenticate the peer. Successful
+//! [`ClientVerifier::verify_server`] or [`ServerVerifier::verify_client`]
+//! returns the session key `K`.
 //!
 //! Variables and notations have the following meaning:
 //!

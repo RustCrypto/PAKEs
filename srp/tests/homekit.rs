@@ -167,6 +167,7 @@ fn encoding_choices_are_independent() {
                         m1_public_values: m1_encoding,
                         m2_public_value: m2_encoding,
                         public_ephemeral: wire,
+                        premaster_secret: IntegerEncoding::Minimal,
                     };
                     let client = ClientG3072::<Sha512>::new_with_options(encoding);
                     let server = ServerG3072::<Sha512>::new_with_options(encoding);

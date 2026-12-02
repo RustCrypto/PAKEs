@@ -1,6 +1,6 @@
 use crate::{
-    EncodingOptions, IntegerEncoding,
-    encoding::{compute_proofs, validate_public_len},
+    EncodingOptions,
+    encoding::{compute_proofs, encode_integer, validate_public_len},
     errors::AuthError,
     groups::*,
     utils::*,
@@ -136,7 +136,7 @@ impl<G: Group, D: Digest> Server<G, D> {
     /// Get public ephemeral value for sending to the client.
     ///
     /// Returns a minimal big-endian encoding by default. Set
-    /// [`EncodingOptions::public_ephemeral`] to [`IntegerEncoding::Padded`]
+    /// [`EncodingOptions::public_ephemeral`] to [`IntegerEncoding::Padded`](crate::IntegerEncoding::Padded)
     /// via [`Self::new_with_options`] to pad it to the group width.
     #[must_use]
     pub fn compute_public_ephemeral(&self, b: &[u8], v: &[u8]) -> Vec<u8> {
@@ -145,11 +145,7 @@ impl<G: Group, D: Digest> Server<G, D> {
             &compute_k::<D>(&self.g),
             &BoxedUint::from_be_slice_vartime(v),
         );
-        if self.encoding.public_ephemeral == IntegerEncoding::Padded {
-            b_pub.to_be_bytes().into()
-        } else {
-            b_pub.to_be_bytes_trimmed_vartime().into()
-        }
+        encode_integer(self.encoding.public_ephemeral, &b_pub)
     }
 
     /// Process the client's SRP-6a reply and prepare RFC 2945-style proofs.
@@ -189,9 +185,10 @@ impl<G: Group, D: Digest> Server<G, D> {
         // [RFC5054]: Section 2.6.
         let u = compute_u_padded::<D>(&self.g, a_pub_bytes, &b_pub_bytes);
 
-        let premaster_secret = self
-            .compute_premaster_secret(&a_pub, &v, &u, &b)
-            .to_be_bytes_trimmed_vartime();
+        let premaster_secret = encode_integer(
+            self.encoding.premaster_secret,
+            &self.compute_premaster_secret(&a_pub, &v, &u, &b),
+        );
 
         let session_key = compute_hash::<D>(&premaster_secret);
 
@@ -208,7 +205,7 @@ impl<G: Group, D: Digest> Server<G, D> {
         Ok(ServerVerifier {
             m1,
             m2,
-            key: premaster_secret.into(),
+            key: premaster_secret,
             session_key: session_key.to_vec(),
         })
     }
@@ -294,7 +291,8 @@ pub struct ServerVerifier<D: Digest> {
 }
 
 impl<D: Digest> ServerVerifier<D> {
-    /// Return the unhashed premaster secret `S`, encoded without leading zeros.
+    /// Return the unhashed premaster secret `S`, encoded as selected by
+    /// [`EncodingOptions::premaster_secret`].
     ///
     /// This does not authenticate the client or return the session key `K`.
     /// Prefer [`Self::verify_client`], which returns `K = H(S)` on success.
