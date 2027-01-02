@@ -873,6 +873,7 @@ where
     pub fn receive_server_authenticator(self, server_authenticator: [u8; 64]) -> Result<Output<D>> {
         if self
             .server_authenticator
+            .as_slice()
             .ct_eq(&server_authenticator)
             .into()
         {

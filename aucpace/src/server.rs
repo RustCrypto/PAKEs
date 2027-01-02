@@ -664,7 +664,7 @@ where
         client_authenticator: [u8; 64],
     ) -> Result<(Output<D>, ServerMessage<'static, K1>)> {
         let (ta, tb) = compute_authenticator_messages::<D>(self.ssid, self.sk1);
-        if tb.ct_eq(&client_authenticator).into() {
+        if tb.as_slice().ct_eq(&client_authenticator).into() {
             let sk = compute_session_key::<D>(self.ssid, self.sk1);
             let message = ServerMessage::Authenticator(
                 ta.as_slice()
